@@ -36,7 +36,7 @@ function WeddingCaption({ wedding, interactive }: { wedding: WorkWedding; intera
         <NavbarLink
           active={false}
           className={styles.galleryLink}
-          href={`/weddings/${wedding.slug}#top`}
+          href={`/weddings/${wedding.slug}`}
           aria-label={`View ${wedding.names} wedding gallery`}
         >
           {label}
@@ -115,7 +115,7 @@ function ReviewOnlyCaption({ wedding }: { wedding: WorkWedding }) {
         <NavbarLink
           active={false}
           className={styles.galleryLink}
-          href={`/weddings/${wedding.slug}#top`}
+          href={`/weddings/${wedding.slug}`}
           aria-label={`View ${wedding.names} wedding gallery`}
         >
           <h2>{wedding.names}</h2>
@@ -140,7 +140,7 @@ function WeddingPhotoLink({ wedding, photo, style, preload }: {
       className={styles.photo}
       data-work-photo
       data-photo-id={photo.photoId}
-      href={`/weddings/${wedding.slug}#top`}
+      href={`/weddings/${wedding.slug}`}
       aria-label={`${photo.image.alt}. View ${wedding.names} wedding gallery.`}
       style={style}
     >

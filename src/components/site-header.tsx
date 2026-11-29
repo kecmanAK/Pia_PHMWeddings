@@ -1,65 +1,89 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 
-import { NavbarLink } from "@/components/navbar-link";
+import { interactionDuration } from "@/lib/motion";
 
-const wordmarkPalette = {
+const linkColors = {
   idle: { "--nav-color": "#a1a1a1", "--nav-blend-color": "#5e5e5e" },
+  active: { "--nav-color": "#404040", "--nav-blend-color": "#bfbfbf" },
+};
+
+const wordmarkColors = {
+  idle: linkColors.idle,
   active: { "--nav-color": "#1c1c1c", "--nav-blend-color": "#e0e0e0" },
 };
 
+type HeaderAnchorProps = ComponentProps<"a"> & Pick<ComponentProps<typeof Link>, "prefetch" | "scroll"> & {
+  href: string;
+  scrollTarget?: string;
+};
+
+function HeaderAnchor({ href, scrollTarget, prefetch, scroll, ...props }: HeaderAnchorProps) {
+  if (href.startsWith("#")) {
+    return <a {...props} href={href} data-scroll-target={scrollTarget} />;
+  }
+
+  // Keep the same anchor mounted when a route link becomes a scroll target.
+  return (
+    <Link
+      {...props}
+      href={href}
+      data-scroll-target={scrollTarget}
+      prefetch={scrollTarget ? false : prefetch}
+      scroll={scroll}
+    />
+  );
+}
+
+const MotionHeaderAnchor = motion.create(HeaderAnchor);
+
+const hoverQuery = "(hover: hover) and (pointer: fine)";
+
+function subscribeToHover(onChange: () => void) {
+  const query = window.matchMedia(hoverQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function supportsHover() {
+  return window.matchMedia(hoverQuery).matches;
+}
+
+const serverSupportsHover = () => false;
+
+function HeaderLink({ colors = linkColors, ...props }: ComponentProps<typeof MotionHeaderAnchor> & { colors?: typeof linkColors }) {
+  const reducedMotion = useReducedMotion();
+  const canHover = useSyncExternalStore(subscribeToHover, supportsHover, serverSupportsHover);
+
+  return (
+    <MotionHeaderAnchor
+      {...props}
+      initial={false}
+      animate={props["aria-current"] ? "active" : "idle"}
+      whileHover={canHover ? "active" : undefined}
+      whileFocus={canHover ? "active" : undefined}
+      variants={colors}
+      transition={{ duration: reducedMotion ? 0 : interactionDuration, ease: "easeOut" }}
+    />
+  );
+}
+
 function getNavPage(pathname: string) {
-  if (pathname === "/") return "home";
   if (pathname === "/work" || pathname.startsWith("/weddings/")) return "work";
-  if (pathname === "/about") return "about";
-  return null;
+  if (pathname === "/about" || pathname.startsWith("/about/")) return "about";
+  return "home";
 }
 
 export function SiteHeader() {
-  const pathname = usePathname();
+  const pathname = usePathname() || "/";
   const headerRef = useRef<HTMLElement>(null);
-  const committedPathname = useRef(pathname);
   const isHome = pathname === "/";
-  const currentPage = getNavPage(pathname);
-  const [navigation, setNavigation] = useState({ source: pathname, target: pathname });
   const [isContactActive, setIsContactActive] = useState(false);
-
-  // Start the same color fade for links and history traversal, before the
-  // destination finishes loading. Committing the route must not restart it.
-  const selectedPage = getNavPage(navigation.source === pathname ? navigation.target : pathname);
-  const contactActive = isContactActive && navigation.target === pathname;
-
-  if (navigation.source !== pathname) {
-    setNavigation({ source: pathname, target: pathname });
-  }
-
-  const beginNavigation = useCallback((target: string) => {
-    setNavigation((current) => ({ ...current, target }));
-    setIsContactActive(false);
-  }, []);
-
-  useLayoutEffect(() => {
-    committedPathname.current = pathname;
-    if (pathname === window.location.pathname && headerRef.current) {
-      headerRef.current.dataset.navigationReady = "";
-    }
-  }, [pathname]);
-
-  useEffect(() => {
-    const onHistoryNavigation = () => {
-      const target = window.location.pathname;
-      // Same-page hash history is handled by the contact observer. Resetting
-      // it here would discard its state without a new intersection event.
-      if (target !== committedPathname.current) {
-        beginNavigation(target);
-      }
-    };
-
-    window.addEventListener("popstate", onHistoryNavigation, true);
-    return () => window.removeEventListener("popstate", onHistoryNavigation, true);
-  }, [beginNavigation]);
+  const selectedPage = isContactActive ? "enquire" : getNavPage(pathname);
 
   useEffect(() => {
     const contactSection = document.querySelector("#contact");
@@ -102,42 +126,39 @@ export function SiteHeader() {
   return (
     <header ref={headerRef} className="site-header">
       <nav className="primary-nav" aria-label="Primary navigation">
-        <NavbarLink
-          href={pathname === "/work" ? "#work-top" : "/work"}
+        <HeaderLink
+          href="/work"
+          scrollTarget={pathname === "/work" ? "work-top" : undefined}
           prefetch={true}
-          onNavigate={() => beginNavigation("/work")}
-          active={selectedPage === "work" && !contactActive}
-          aria-current={currentPage === "work" && !contactActive ? "page" : undefined}
+          aria-current={selectedPage === "work" ? "page" : undefined}
         >
           Work
-        </NavbarLink>
-        <NavbarLink
-          href={pathname === "/about" ? "#about-top" : "/about"}
+        </HeaderLink>
+        <HeaderLink
+          href="/about"
+          scrollTarget={pathname === "/about" ? "about-top" : undefined}
           prefetch={true}
-          onNavigate={() => beginNavigation("/about")}
-          active={selectedPage === "about" && !contactActive}
-          aria-current={currentPage === "about" && !contactActive ? "page" : undefined}
-        >About</NavbarLink>
+          aria-current={selectedPage === "about" ? "page" : undefined}
+        >About</HeaderLink>
       </nav>
 
-      <NavbarLink
+      <HeaderLink
         className="wordmark"
-        palette={wordmarkPalette}
-        href={isHome ? "#top" : "/"}
-        scroll={isHome}
-        onNavigate={() => beginNavigation("/")}
-        active={selectedPage === "home" && !contactActive}
+        colors={wordmarkColors}
+        href="/"
+        scrollTarget={isHome ? "top" : undefined}
+        scroll={false}
         aria-label="PHM Weddings home"
-        aria-current={isHome && !contactActive ? "page" : undefined}
+        aria-current={selectedPage === "home" ? (isHome ? "page" : "true") : undefined}
       >
         <span className="wordmark-label">PHM Weddings</span>
-      </NavbarLink>
+      </HeaderLink>
 
-      <NavbarLink
+      <HeaderLink
         className="enquire-link"
         href="#contact"
-        active={contactActive}
-        aria-current={contactActive ? "location" : undefined}
+        scrollTarget="contact"
+        aria-current={selectedPage === "enquire" ? "location" : undefined}
       >
         Enquire
         <svg
@@ -152,7 +173,7 @@ export function SiteHeader() {
           <path d="M7 7h10v10" />
           <path d="M7 17 17 7" />
         </svg>
-      </NavbarLink>
+      </HeaderLink>
     </header>
   );
 }

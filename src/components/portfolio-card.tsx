@@ -46,7 +46,7 @@ export function PortfolioCard({
       className="portfolio-card"
       data-photo-id={photoId}
       data-wedding={wedding.slug}
-      href={`/weddings/${wedding.slug}#top`}
+      href={`/weddings/${wedding.slug}`}
       prefetch={true}
       aria-label={`${image.alt}. Open ${wedding.names} wedding gallery.`}
       style={style}

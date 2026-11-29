@@ -12,10 +12,7 @@ const colors = {
   active: { "--nav-color": "#404040", "--nav-blend-color": "#bfbfbf" },
 };
 
-export function NavbarLink({ active, palette = colors, ...props }: ComponentProps<typeof Link> & {
-  active: boolean;
-  palette?: typeof colors;
-}) {
+export function NavbarLink({ active, ...props }: ComponentProps<typeof Link> & { active: boolean }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const reducedMotion = useReducedMotion();
   const activeRef = useRef(active);
@@ -23,21 +20,19 @@ export function NavbarLink({ active, palette = colors, ...props }: ComponentProp
   const focused = useRef(false);
   const target = useRef(active);
   const animation = useRef<AnimationPlaybackControls | null>(null);
-  const [initialColors] = useState(() => palette[active ? "active" : "idle"] as CSSProperties);
+  const [initialColors] = useState(() => colors[active ? "active" : "idle"] as CSSProperties);
 
-  // One animation path for navigation, hover, focus and contact-section changes.
-  // Start directly so every interaction uses the same timing.
   const updateColor = useCallback(() => {
     if (!ref.current) return;
     const next = activeRef.current || hovered.current || focused.current;
     if (next === target.current) return;
     target.current = next;
     animation.current?.stop();
-    animation.current = animate(ref.current, palette[next ? "active" : "idle"], {
+    animation.current = animate(ref.current, colors[next ? "active" : "idle"], {
       duration: reducedMotion ? 0 : interactionDuration,
       ease: "easeOut",
     });
-  }, [palette, reducedMotion]);
+  }, [reducedMotion]);
 
   useLayoutEffect(() => {
     activeRef.current = active;
