@@ -54,7 +54,9 @@ export default async function WeddingPage({ params }: WeddingPageProps) {
             </div>
           ))}
         </div>
-        <Link className={styles.back} href={`/work#${wedding.slug}`}>← All weddings</Link>
+        <Link className={styles.back} href="/work" scroll={false} data-work-return={wedding.slug}>
+          ← All weddings
+        </Link>
       </main>
     </PageTransition>
   );
