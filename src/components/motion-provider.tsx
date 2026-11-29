@@ -19,19 +19,33 @@ function AnchorScroll() {
       if (!link || link.download || (link.target && link.target !== "_self")) return;
       stop();
 
-      const url = new URL(link.href, window.location.href);
-      if (url.origin !== window.location.origin || url.pathname !== window.location.pathname || url.search !== window.location.search || !url.hash) return;
+      const currentUrl = new URL(window.location.href);
+      const url = new URL(link.href, currentUrl);
+      if (url.origin !== currentUrl.origin || url.pathname !== currentUrl.pathname) return;
 
-      let target: HTMLElement | null;
-      try {
-        target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
-      } catch {
-        return;
+      const scrollTarget = link.dataset.scrollTarget;
+      let targetId = scrollTarget;
+      if (targetId === undefined) {
+        if (url.search !== currentUrl.search || !url.hash) return;
+        try {
+          targetId = decodeURIComponent(url.hash.slice(1));
+        } catch {
+          return;
+        }
       }
+
+      const target = document.getElementById(targetId);
       if (!target) return;
 
       event.preventDefault();
-      if (url.href !== window.location.href) window.history.pushState(null, "", url);
+      if (scrollTarget !== undefined) {
+        if (currentUrl.hash) {
+          currentUrl.hash = "";
+          window.history.replaceState(null, "", currentUrl);
+        }
+      } else if (url.href !== currentUrl.href) {
+        window.history.pushState(null, "", url);
+      }
       const top = target.getBoundingClientRect().top + window.scrollY;
       if (reducedMotion) {
         window.scrollTo({ top, behavior: "instant" });

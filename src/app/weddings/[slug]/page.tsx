@@ -46,6 +46,7 @@ export default async function WeddingPage({ params }: WeddingPageProps) {
                   <WorkPhoto
                     photo={photo}
                     preload={columnIndex === 0 && photoIndex === 0}
+                    loading={columnIndex === 1 && photoIndex === 0 ? "eager" : undefined}
                     sizes="(max-width: 640px) calc(49vw - 1rem), (max-width: 1728px) 40vw, 692px"
                   />
                 </figure>
