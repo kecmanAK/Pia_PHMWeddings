@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { WorkReturnScroll } from "@/components/motion-provider";
 import { PageTransition } from "@/components/page-transition";
 import { WorkPortfolio } from "@/components/work-portfolio";
 import { getWorkWeddings } from "@/lib/wedding-content";
@@ -19,6 +20,7 @@ export default async function WorkPage() {
   return (
     <PageTransition pageKey="work">
       <main id="work-top" className={styles.page}>
+        <WorkReturnScroll />
         <h1 className="sr-only">Selected wedding photography</h1>
         {weddings.length > 0
           ? <WorkPortfolio weddings={weddings} />
